@@ -65,6 +65,7 @@ public class DateTimeParameter implements Cloneable, ParameterHolder {
     private final TimeZone  timeZone;
     private final boolean   fractionalSeconds;
     private final boolean   isDate;
+    private final boolean   useCalendarZone;
 
     /**
      * Constructor.
@@ -75,8 +76,14 @@ public class DateTimeParameter implements Cloneable, ParameterHolder {
      */
     public DateTimeParameter(Timestamp ts, TimeZone timeZone, boolean fractionalSeconds,
                              boolean isDate) {
+        this(ts, timeZone, fractionalSeconds, isDate, null);
+    }
+
+    public DateTimeParameter(Timestamp ts, TimeZone timeZone, boolean fractionalSeconds,
+                             boolean isDate, Calendar calendar) {
         this.ts = ts;
-        this.timeZone = timeZone;
+        this.useCalendarZone = calendar != null;
+        this.timeZone = calendar == null ? timeZone : (TimeZone) calendar.getTimeZone().clone();
         this.fractionalSeconds = fractionalSeconds;
         this.isDate = isDate;
     }
@@ -89,6 +96,10 @@ public class DateTimeParameter implements Cloneable, ParameterHolder {
     public void writeTo(final PacketOutputStream pos) throws IOException {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
+        // Without an explicit Calendar, TO_DATE keeps using the JVM default zone.
+        if (!isDate || useCalendarZone) {
+            sdf.setTimeZone(timeZone);
+        }
         if (isDate) {
             pos.write("TO_DATE(".getBytes());
             pos.write(QUOTE);
@@ -100,7 +111,6 @@ public class DateTimeParameter implements Cloneable, ParameterHolder {
             pos.write(QUOTE);
             pos.write(")".getBytes());
         } else {
-            sdf.setTimeZone(timeZone);
             pos.write(QUOTE);
             pos.write(sdf.format(ts).getBytes());
             int microseconds = ts.getNanos() / 1000;

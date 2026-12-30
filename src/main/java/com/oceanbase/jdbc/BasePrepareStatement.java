@@ -643,7 +643,10 @@ public abstract class BasePrepareStatement extends OceanBaseStatement implements
                                                                                                      throws SQLException {
         if (protocol.isOracleMode()) {
             if (timestamp != null && timestamp.getNanos() == 0) {
-                setTimestampToDate(parameterIndex, new Date(timestamp.getTime()));
+                setTimestampToDate(parameterIndex, new Date(timestamp.getTime()), cal);
+            } else if (timestamp != null && cal != null) {
+                setParameter(parameterIndex, new OBTIMESTAMPParameter(timestamp, cal.getTimeZone(),
+                    useFractionalSeconds, cal, false));
             } else {
                 setTIMESTAMP(parameterIndex, timestamp);
             }
@@ -672,7 +675,7 @@ public abstract class BasePrepareStatement extends OceanBaseStatement implements
         setTimestamp(parameterIndex, timestamp, null);
     }
 
-    private void setTimestampToDate(int parameterIndex, Date date) throws SQLException {
+    private void setTimestampToDate(int parameterIndex, Date date, Calendar cal) throws SQLException {
         if (date == null) {
             setNull(parameterIndex, Types.DATE);
             return;
@@ -685,7 +688,7 @@ public abstract class BasePrepareStatement extends OceanBaseStatement implements
             }
 
             setParameter(parameterIndex, new DateTimeParameter(timestamp, protocol.getTimeZone(),
-                useFractionalSeconds, true));
+                useFractionalSeconds, true, cal));
         } else {
             setParameter(parameterIndex, new DateParameter(date, TimeZone.getDefault(), options));
         }
