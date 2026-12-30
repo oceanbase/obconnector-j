@@ -741,7 +741,10 @@ public class DataTypeUtilities {
                 year = -(year - 1);
             }
 
-            if (year >= -MIN_YEAR_VALUE && year <= MAX_YEAR_VALUE) {
+            // The lower bound was written as -MIN_YEAR_VALUE, i.e. +4712, which narrowed the
+            // accepted range to 4712..9999 and rejected every earlier year; the other uses in this
+            // class compare against MIN_YEAR_VALUE directly.
+            if (year >= MIN_YEAR_VALUE && year <= MAX_YEAR_VALUE) {
                 setBytesValues(result, year / 100, year % 100, calendar.get(Calendar.MONTH) + 1,
                     calendar.get(Calendar.DAY_OF_MONTH), calendar.get(Calendar.HOUR_OF_DAY),
                     calendar.get(Calendar.MINUTE), calendar.get(Calendar.SECOND));
