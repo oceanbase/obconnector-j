@@ -1743,7 +1743,13 @@ public abstract class AbstractConnectProtocol implements Protocol {
                             e);
                 }
             } catch (IOException e) {
-                throw ExceptionFactory.INSTANCE.create(String.format("Could not connect to %s. %s%s", currentHost, e.getMessage(), getTraces()), "08000", e);
+                if (hosts.isEmpty()) {
+                    String target = hostAddresses.size() == 1 ? currentHost.toString()
+                        : HostAddress.toString(hostAddresses);
+                    throw ExceptionFactory.INSTANCE.create(
+                        String.format("Could not connect to %s. %s%s", target, e.getMessage(), getTraces()),
+                        "08000", e);
+                }
             }
         }
     }
